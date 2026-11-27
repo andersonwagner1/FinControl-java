@@ -62,4 +62,77 @@ public interface BasMovimentacaoFinalRepository extends JpaRepository<BasMovimen
                 order by NR_MES
         """, nativeQuery = true)
     List<Object[]> buscarPorcompetenciaInicial(int ano);
+
+
+      @Query(value = """
+                SELECT NR_MES, SUM(VL_SALDO_INICIAL) AS Saldo_INICIAL, SUM(VL_SALDO_FINAL) AS SALDO_FINAL 
+                FROM VW_RELATORIO_FINAL
+                WHERE NR_ANO = :ano
+                AND BANCO_CONTA LIKE '%Corrente'
+                GROUP BY NR_MES
+                order by NR_MES
+        """, nativeQuery = true)
+    List<Object[]> buscarPorcompetenciaInicialApenasContaCorrente(int ano);
+
+
+       @Query(value = """
+                SELECT NR_MES, SUM(VL_SALDO_INICIAL) AS Saldo_INICIAL, SUM(VL_SALDO_FINAL) AS SALDO_FINAL 
+                FROM VW_RELATORIO_FINAL
+                WHERE NR_ANO = :ano
+                AND BANCO_CONTA_ID =:bancoContaId
+                AND BANCO_CONTA LIKE '%Corrente'
+                GROUP BY NR_MES
+                order by NR_MES
+        """, nativeQuery = true)
+    List<Object[]> buscarPorcompetenciaInicialApenasContaCorrenteBancoContaId(int ano, Long bancoContaId);
+
+
+
+    @Query(value= """
+                select BANCO_CONTA, DS_TIPO_MOVIMENTACAO, VALOR from vw_movimentacao_ativo
+                where nr_ano = :ano
+                and nr_mes = :mes
+                and ic_relatorio = :icRelatorio
+  
+        """, nativeQuery = true)
+
+        List<Object[]> mostrarDetalhedePagamentos(int ano, int mes, String icRelatorio);
+
+         @Query(value= """
+                select BANCO_CONTA, DS_TIPO_MOVIMENTACAO, VALOR from vw_movimentacao_ativo
+                where nr_ano = :ano
+                and nr_mes = :mes
+                and id_conta <> 1
+		AND ic_relatorio not in ('RENDIMENTO_NEGATIVO', 'RENDIMENTO', 'TRANSFERENCIA')
+		AND VALOR > 0
+      
+      
+               
+        """, nativeQuery = true)
+
+        List<Object[]> mostrarDetalhedePagamentosParaAplicacao(int ano, int mes);
+
+
+          @Query(value= """
+                select BANCO_CONTA, DS_TIPO_MOVIMENTACAO, VALOR from vw_movimentacao_ativo
+                where nr_ano = :ano
+                and nr_mes = :mes
+                and id_conta <> 1				
+                AND ic_relatorio not in ('RENDIMENTO_NEGATIVO', 'RENDIMENTO', 'TRANSFERENCIA')
+	        aND VALOR < 0
+      
+        """, nativeQuery = true)
+        List<Object[]> mostrarDetalhedePagamentosParaResgate(int ano, int mes);
+
+
+        @Query(value= """
+                select banco_conta, vl_saldo_inicial, vl_saldo_final from vw_relatorio_final rf
+                inner join bas_banco_conta bc on rf.banco_conta_id = bc.id
+                where nr_ano = :ano
+                and nr_mes = :mes
+                and conta_id = 1
+                
+        """, nativeQuery = true)
+
+        List<Object[]> mostrarDetalhedePagamentosFinal(int ano, int mes);
 }

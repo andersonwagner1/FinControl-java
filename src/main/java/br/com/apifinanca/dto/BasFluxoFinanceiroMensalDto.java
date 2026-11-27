@@ -19,7 +19,8 @@ public record BasFluxoFinanceiroMensalDto(
         Double rendimentoNegativo,
         Double totalRendimento,
         Double saldoFinal,
-        Double saldoFinalMovimentacao
+        Double saldoFinalMovimentacao,
+        boolean icCorreto
         
 ) {
 

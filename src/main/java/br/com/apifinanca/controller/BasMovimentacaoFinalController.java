@@ -1,5 +1,6 @@
 package br.com.apifinanca.controller;
 
+import br.com.apifinanca.dto.BasAbraFechaBancoConta;
 import br.com.apifinanca.dto.BasMovimentacaoFinalConsultaDto;
 import br.com.apifinanca.dto.BasMovimentacaoFinalDto;
 import br.com.apifinanca.dto.BasMovimentacaoFinalFiltroDto;
@@ -7,14 +8,15 @@ import br.com.apifinanca.dto.BasSaldoFinalDto;
 import br.com.apifinanca.dto.RetornoDto;
 import br.com.apifinanca.service.BasMovimentacaoFinalService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.parameters.RequestBody;
-import io.swagger.v3.oas.annotations.tags.Tag;
+
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -25,7 +27,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/movimentacoes-finais")
 @CrossOrigin(origins = {"http://localhost:4200", "http://127.0.0.1:4200"})
-@Tag(name = "Movimentacoes finais")
+//@Tag(name = "Movimentacoes finais")
 public class BasMovimentacaoFinalController extends AbstractCrudController<BasMovimentacaoFinalDto> {
 
     private final BasMovimentacaoFinalService service;
@@ -47,6 +49,22 @@ public class BasMovimentacaoFinalController extends AbstractCrudController<BasMo
         ));
     }
 
+
+    /**
+     * Realizar o fechamento e abertura das competencia do banco Conta
+     * @param dto
+     * @return
+     */
+    @PutMapping  ("/fechamento")
+    @Operation(summary = "Realiza a abertura e fechamento do chamado por banco/Conta e Competencia")
+    public ResponseEntity<RetornoDto<BasMovimentacaoFinalFiltroDto>> fecharCompetencia(@RequestBody BasAbraFechaBancoConta  dto){
+        service.abrirFecharConta(dto);
+        return ResponseEntity.ok(new RetornoDto<>(
+                true,
+                "Movimentac/oes finais filtradas com sucesso",
+                null
+        ));
+    }
 
      @PostMapping ("/saldo-final")
     @Operation(summary = "Filtra movimentacoes finais por banco, conta e ano")

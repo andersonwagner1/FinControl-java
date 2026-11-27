@@ -1,5 +1,6 @@
 package br.com.apifinanca.service;
 
+import br.com.apifinanca.dto.BasAbraFechaBancoConta;
 import br.com.apifinanca.dto.BasMovimentacaoDto;
 import br.com.apifinanca.dto.BasMovimentacaoFinalConsultaDto;
 import br.com.apifinanca.dto.BasMovimentacaoFinalDto;
@@ -131,7 +132,7 @@ public class BasMovimentacaoFinalService extends AbstractCrudService<
     } else {
 
         // Buscar registro da competência anterior
-        Optional<BasMovimentacaoFinal> registroAnterior =repository.findByCompetencia_IdAndBancoConta_Id(competencia.getId() - 1, saldoFinalDto.getBancoContaId()                );
+        Optional<BasMovimentacaoFinal> registroAnterior =repository.findByCompetencia_IdAndBancoConta_Id(competencia.getId() - 1, saldoFinalDto.getBancoContaId());
 
         movimentacaoFinal = new BasMovimentacaoFinal();
 
@@ -142,7 +143,7 @@ public class BasMovimentacaoFinalService extends AbstractCrudService<
         // IMPORTANTE: associar competência e conta
         // Ajuste os setters conforme sua entidade.
         movimentacaoFinal.setCompetencia(competencia);
-        movimentacaoFinal.setBancoConta(movimentacaoFinalModel.get().getBancoConta());
+        movimentacaoFinal.setBancoConta(registroAnterior.get().getBancoConta());
         movimentacaoFinal.setIcFechado(EnumSimNao.NAO);
         
         // Salve a conta se a entidade exigir esse relacionamento.
@@ -251,9 +252,41 @@ public class BasMovimentacaoFinalService extends AbstractCrudService<
 
         movimentacaoService.lancar(request);
     }
+
+    ///Garanntir que o proximo registro tenha o valor final
+    /// 
+     Optional<BasMovimentacaoFinal> movimentacaoPosterior =repository.findByCompetencia_IdAndBancoConta_Id(competencia.getId()+1,saldoFinalDto.getBancoContaId());
+        if(movimentacaoPosterior.isPresent()){
+                BasMovimentacaoFinal registroPosterior = movimentacaoPosterior.get();
+
+                registroPosterior.setVlSaldoInicial(BigDecimal.valueOf(saldoFinalDto.getSaldoFinal()));
+                repository.save(registroPosterior);
+        }
+
 }
 
     private LocalDate pegarUltimoDia(Integer mes, Integer ano) {
-     return YearMonth.of(ano, mes).atEndOfMonth();
-}
+        return YearMonth.of(ano, mes).atEndOfMonth();
+    }
+
+
+    /**
+     * Problema para realizar a abertura e fechamento
+     * @param dto
+     */
+    public void abrirFecharConta(BasAbraFechaBancoConta dto) {
+
+        Optional<BasMovimentacaoFinal> basMovimentacaoFinal = repository.findByCompetencia_IdAndBancoConta_Id(dto.competenciaId(), dto.bancoContaId());
+
+        if(basMovimentacaoFinal.isPresent()){
+            BasMovimentacaoFinal realizarAberturaFechamento = basMovimentacaoFinal.get();
+            
+            if(realizarAberturaFechamento.getIcFechado() == EnumSimNao.NAO){
+                realizarAberturaFechamento.setIcFechado(EnumSimNao.SIM);
+            }else{
+                realizarAberturaFechamento.setIcFechado(EnumSimNao.NAO);
+            }
+            repository.save(realizarAberturaFechamento);
+        }
+    }   
 }
