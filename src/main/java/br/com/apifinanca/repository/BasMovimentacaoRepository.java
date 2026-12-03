@@ -2,6 +2,8 @@ package br.com.apifinanca.repository;
 
 import br.com.apifinanca.enumerador.EnumSimNao;
 import br.com.apifinanca.model.BasMovimentacao;
+
+import org.antlr.v4.runtime.atn.SemanticContext.AND;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -47,11 +49,62 @@ public interface BasMovimentacaoRepository extends JpaRepository<BasMovimentacao
 
 
     /**
+     * tipo de movimentacao por testes
+     */
+@Query(value = """
+    SELECT 
+VALOR, 
+DS_TIPO_MOVIMENTACAO, 
+DT_MOVIMENTACAO, 
+BANCO_CONTA 
+FROM VW_MOVIMENTACAO_ATIVO
+WHERE NR_ANO = :ano
+AND NR_MES = :mes
+AND IC_RELATORIO = :icRelatorio
+
+ """, nativeQuery = true)
+public List<Object[]> relatorioPorCampo(@Param("ano") Integer ano, @Param("mes") Integer mes, @Param("icRelatorio") String icRelatorio);
+
+/**
+ * codigo com 43 para verificar o cartão de credito
+ */
+@Query(value = """
+    SELECT 
+VALOR, 
+DS_TIPO_MOVIMENTACAO, 
+DT_MOVIMENTACAO, 
+BANCO_CONTA 
+FROM VW_MOVIMENTACAO_ATIVO
+WHERE NR_ANO = :ano
+AND NR_MES = :mes
+AND IC_RELATORIO = :icRelatorio
+and ID_CONTA = 1
+
+
+
+ """, nativeQuery = true)
+public List<Object[]> relatorioPorCampoApenasContaCorrente(@Param("ano") Integer ano, @Param("mes") Integer mes, @Param("icRelatorio") String icRelatorio);
+
+@Query(value = """
+    SELECT 
+VALOR*-1 AS VALOR, 
+DS_TIPO_MOVIMENTACAO, 
+DT_MOVIMENTACAO, 
+BANCO_CONTA 
+FROM VW_MOVIMENTACAO_ATIVO
+WHERE NR_ANO = :ano
+AND NR_MES = :mes
+AND IC_RELATORIO IN('RESGATE','MENSAL') 
+AND ID_CONTA <> 1
+ """, nativeQuery = true)
+ public List<Object[]> relatorioPorCampoApenasResgate(@Param("ano") Integer ano, @Param("mes") Integer mes);
+
+
+    /**
      * Emitir relatorios para saber a movimentação final
      */
  @Query(value = """
-
-           SELECT 
+    SELECT 
     NR_MES, 
 	SUM(CASE WHEN IC_RELATORIO = 'RENDA' AND ID_CONTA = 1 THEN VL_CREDITO ELSE 0 END) AS RENDA, 
 	SUM(CASE WHEN (IC_RELATORIO = 'RENDIMENTO') AND ID_CONTA = 1 THEN VL_CREDITO ELSE 0 END) AS rendimento_corrente,

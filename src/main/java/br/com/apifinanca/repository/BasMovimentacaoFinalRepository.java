@@ -118,7 +118,7 @@ public interface BasMovimentacaoFinalRepository extends JpaRepository<BasMovimen
                 where nr_ano = :ano
                 and nr_mes = :mes
                 and id_conta <> 1				
-                AND ic_relatorio not in ('RENDIMENTO_NEGATIVO', 'RENDIMENTO', 'TRANSFERENCIA')
+                AND ic_relatorio in ('RESGATE')
 	        aND VALOR < 0
       
         """, nativeQuery = true)

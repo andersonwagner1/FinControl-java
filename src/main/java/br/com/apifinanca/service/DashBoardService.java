@@ -2,7 +2,6 @@ package br.com.apifinanca.service;
 
 import br.com.apifinanca.dto.BasFluxoFinanceiroDetalhadoDto;
 import br.com.apifinanca.dto.BasFluxoFinanceiroMensalDto;
-import br.com.apifinanca.model.BasBancoConta;
 import br.com.apifinanca.repository.BasBancoContaRepository;
 import br.com.apifinanca.repository.BasMovimentacaoFinalRepository;
 import br.com.apifinanca.repository.BasMovimentacaoRepository;
@@ -77,10 +76,6 @@ public class DashBoardService {
             dtos.add(dto);
         }
 
-        
-
-
-
         }else{
              if(icRelatorio.equals("APLICACAO")){
                 ret = movimentacaoFinalrepository.mostrarDetalhedePagamentosParaAplicacao(ano, mes);
@@ -102,104 +97,100 @@ public class DashBoardService {
                     dtos.add(dto);
                }
         }
-        
-
-
-       
        
         return dtos;
     }
 
+    private BigDecimal realizarSomatoria(List<Object[]> valores) {
+        BigDecimal soma = BigDecimal.ZERO;
+       for(Object[] o : valores){
+        BigDecimal vl = BigDecimal.ZERO;
+            if(o[0] != null){
+              vl = toBigDecimal(o[0]);
+            }
+            
+            soma = soma.add(vl);
+            
+        }
+        return soma;
+    }
+
     @Transactional(readOnly = true)
     public List<BasFluxoFinanceiroMensalDto> listarTabelaMovimentacao(int ano, Long bancoContaId) {
-         List<Object[]> saldoDaMovimentacaoAtual = null;
-          List<Object[]> listaMovimentacaoMensal = null;
-          List<Object[]> saldoAcumaladoMensalve = null; 
+        List<Object[]> saldoDaMovimentacaoAtual = null;
+        List<Object[]> listaMovimentacaoMensal = null;
+        List<Object[]> saldoAcumaladoMensalve = null; 
+
+        saldoDaMovimentacaoAtual = movimentacaoFinalrepository.buscarPorcompetenciaInicialApenasContaCorrente(ano);
+        saldoAcumaladoMensalve = movimentacaoRepository.somatoriaSaldoFinal(ano);
+
+        String[] meses = {"Janeiro", "Fevereiro", "Março", "Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro", "Dezembro"};
+        List<BasFluxoFinanceiroMensalDto> listafluxoFinanceiroMensalDto = new ArrayList<>();
+        
+        for(int mes = 1; mes <= saldoDaMovimentacaoAtual.size(); mes++){
+            
+            List<Object[]> retRendas = movimentacaoRepository.relatorioPorCampo(ano, mes, "RENDA");
+            List<Object[]> retContaRendimentos = movimentacaoRepository.relatorioPorCampoApenasContaCorrente(ano, mes, "RENDIMENTO");
+            List<Object[]> retCreditos = movimentacaoRepository.relatorioPorCampo(ano, mes, "CREDITO");
+            
+            List<Object[]> retDebitos = movimentacaoRepository.relatorioPorCampo(ano, mes, "DEBITO");
+            List<Object[]> retMensais = movimentacaoRepository.relatorioPorCampo(ano, mes, "MENSAL");
+
+            List<Object[]> retAplicacoes = movimentacaoRepository.relatorioPorCampoApenasContaCorrente(ano, mes, "APLICACAO");
+            List<Object[]> retResgates = movimentacaoRepository.relatorioPorCampoApenasResgate(ano, mes);
          
-         if(bancoContaId == null || bancoContaId == 0){
-            saldoDaMovimentacaoAtual = movimentacaoFinalrepository.buscarPorcompetenciaInicialApenasContaCorrente(ano);
-            listaMovimentacaoMensal = movimentacaoRepository.relatorioDeMOvimentacaoMensalPorAno(ano);
-            saldoAcumaladoMensalve = movimentacaoRepository.somatoriaSaldoFinal(ano);
-         }else{
-            saldoDaMovimentacaoAtual = movimentacaoFinalrepository.buscarPorcompetenciaInicialApenasContaCorrenteBancoContaId(ano, bancoContaId);
-            BasBancoConta basBancoConta = bancoContaRespRepository.findById(bancoContaId).get();
+            List<Object[]> retRendimentos = movimentacaoRepository.relatorioPorCampo(ano, mes, "RENDIMENTO");
+            List<Object[]> retRendimentosNegativos = movimentacaoRepository.relatorioPorCampo(ano, mes, "RENDIMENTO_NEGATIVO");
 
-            listaMovimentacaoMensal = movimentacaoRepository.relatorioDeMOvimentacaoMensalPorAnoBancoContaId(ano, basBancoConta.getBanco().getId(), basBancoConta.getConta().getId());
-            saldoAcumaladoMensalve = movimentacaoRepository.somatoriaSaldoFinal(ano,bancoContaId);
-         }
+
+            Object[] saldoInicial = saldoDaMovimentacaoAtual.get(mes-1);
+
+            BigDecimal saldoInicialMes = toBigDecimal(saldoInicial[1]);
+            BigDecimal saldoFinalMes = toBigDecimal(saldoInicial[2]);
+            BigDecimal somatoriaRendas = realizarSomatoria(retRendas);
+            BigDecimal somatoriaCreditos = realizarSomatoria(retCreditos);
+            BigDecimal somatoriaCreditoRendimentos = realizarSomatoria(retContaRendimentos);
+            BigDecimal somatoriaDebitos = realizarSomatoria(retDebitos);
+            BigDecimal somatoriaMensais = realizarSomatoria(retMensais);
+            BigDecimal somatoriaAplicacoes = realizarSomatoria(retAplicacoes);
+            BigDecimal somatoriaResgates = realizarSomatoria(retResgates);
+            BigDecimal somatoriaRendimentos = realizarSomatoria(retRendimentos);
+            BigDecimal somatoriaRendimentosNegativos = realizarSomatoria(retRendimentosNegativos);
+
+            BigDecimal saldoTotalCredito =  saldoInicialMes.add(somatoriaRendas).add(somatoriaCreditos).add(somatoriaCreditoRendimentos);
+            BigDecimal saldoTotalDebito =  somatoriaDebitos.add(somatoriaMensais);
+            System.out.println("Saldo Total de saldoTotalCredito: " + saldoTotalCredito);
+            System.out.println("Saldo Total de saldoInicialMes: " + saldoInicialMes);
+            System.out.println("Saldo Total de somatoriaRendas: " + somatoriaRendas);
+            System.out.println("Saldo Total de somatoriaCreditos: " + somatoriaCreditos);
+            System.out.println("Saldo Total de somatoriaCreditoRendimentos: " + somatoriaCreditoRendimentos);
             
-            int i = 0;
-            
-            String[] meses = {"Janeiro", "Fevereiro", "Março", "Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro", "Dezembro"};
+            BigDecimal saldoTotalRendimento = somatoriaRendimentos.subtract(somatoriaRendimentosNegativos);
 
-            List<BasFluxoFinanceiroMensalDto> listafluxoFinanceiroMensalDto = new ArrayList<>();
+            BigDecimal saldoFinalCalculado = saldoTotalCredito.add(saldoTotalDebito).add(somatoriaAplicacoes).add(somatoriaResgates);
+            BigDecimal vlSaldoFinalAcumalado = toBigDecimal(saldoAcumaladoMensalve.get(mes-1)[1]); 
 
-            
-            for(Object[] o : listaMovimentacaoMensal){
-                BigDecimal saldoAnterior = toBigDecimal(saldoDaMovimentacaoAtual.get(i)[1]); // o sistema pega a movimentacao
-                                
-                BigDecimal vlRenda = toBigDecimal(o[1]); 
-                BigDecimal vlRendimentoCorrente = toBigDecimal(o[2]); 
-                BigDecimal vlCredito = toBigDecimal(o[3]) ; 
-                vlCredito = vlCredito.add(vlRendimentoCorrente);
-                
-                BigDecimal vlTotalCredito = saldoAnterior.add(vlCredito).add(vlRenda);
-                
-                BigDecimal vlDebito = toBigDecimal(o[4]); 
-                BigDecimal vlMensal = toBigDecimal(o[5]); 
-                BigDecimal vlTotalDebito = vlMensal.add(vlDebito);
-
-                BigDecimal vlAplicacao =toBigDecimal(o[6]); 
-                BigDecimal vlResgate = toBigDecimal(o[7]); 
-                BigDecimal vlPaganeotResgate = toBigDecimal(o[10]);
-
-                vlResgate = vlResgate.add(vlPaganeotResgate);
-
-                BigDecimal vlRendimento = toBigDecimal(o[8]); 
-                BigDecimal vlRendimentoNegativo = toBigDecimal(o[9]); 
-                BigDecimal vlTotalRendimento = vlRendimento.subtract(vlRendimentoNegativo);
-
-               
-                BigDecimal vlSaldoFinal = vlTotalCredito.subtract(vlTotalDebito).subtract(vlAplicacao).add(vlResgate);
-                BigDecimal vlSaldoFinalAcumalado = toBigDecimal(saldoAcumaladoMensalve.get(i)[1]); 
-
-                BigDecimal saldoFinalMovimentacaoFinal = toBigDecimal(saldoDaMovimentacaoAtual.get(i)[2]);   // verificar o saldo final
-              
-                
-                BasFluxoFinanceiroMensalDto fluxoFinanceiroMensalDto = BasFluxoFinanceiroMensalDto.builder()
-                    .mes(meses[i])
-                    .saldoAnterior(saldoAnterior.doubleValue())
-                    .credito(vlCredito.doubleValue())
-                    .renda(vlRenda.doubleValue())
-                    .totalCredito(vlTotalCredito.doubleValue())
-                    .mensal(vlMensal.doubleValue())
-                    .debito(vlDebito.doubleValue())
-                    .totalDebito(vlTotalDebito.doubleValue())
-                    .aplicacao(vlAplicacao.doubleValue())
-                    .resgate(vlResgate.doubleValue())
-                    .rendimento(vlRendimento.doubleValue())
-                    .rendimentoNegativo(vlRendimentoNegativo.doubleValue())
-                    .totalRendimento(vlTotalRendimento.doubleValue())
-                    .saldoFinal(vlSaldoFinal.doubleValue())
+            BasFluxoFinanceiroMensalDto dto = BasFluxoFinanceiroMensalDto.builder()
+                    .mes(meses[mes - 1])
+                    .saldoAnterior(saldoInicialMes.doubleValue())
+                    .credito(somatoriaCreditos.doubleValue())
+                    .renda(somatoriaRendas.doubleValue())
+                    .totalCredito(saldoTotalCredito.doubleValue())
+                    .mensal(somatoriaMensais.doubleValue())
+                    .debito(somatoriaDebitos.doubleValue())
+                    .totalDebito(saldoTotalDebito.doubleValue())
+                    .aplicacao(somatoriaAplicacoes.doubleValue())
+                    .resgate(somatoriaResgates.doubleValue())
+                    .rendimento(somatoriaRendimentos.doubleValue())
+                    .rendimentoNegativo(somatoriaRendimentosNegativos.doubleValue())
+                    .totalRendimento(saldoTotalRendimento.doubleValue())
+                    .saldoFinal(saldoFinalCalculado.doubleValue())
                     .saldoFinalMovimentacao(vlSaldoFinalAcumalado.doubleValue())
-                    .icCorreto(vlSaldoFinal.equals(saldoFinalMovimentacaoFinal))
+                    .icCorreto(saldoFinalCalculado.equals(saldoFinalMes))
                 .build();
-
-                System.out.println(saldoFinalMovimentacaoFinal + " " + vlSaldoFinal + " - " + vlSaldoFinal.equals(saldoFinalMovimentacaoFinal)) ;
-
-                i++;
-                listafluxoFinanceiroMensalDto.add(fluxoFinanceiroMensalDto);
-            }
-
+                listafluxoFinanceiroMensalDto.add(dto);
+        }
 
         return listafluxoFinanceiroMensalDto;
     }
-
-
-
-
-    
-
-
-   
 }
