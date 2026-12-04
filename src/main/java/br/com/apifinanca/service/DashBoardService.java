@@ -2,6 +2,7 @@ package br.com.apifinanca.service;
 
 import br.com.apifinanca.dto.BasFluxoFinanceiroDetalhadoDto;
 import br.com.apifinanca.dto.BasFluxoFinanceiroMensalDto;
+import br.com.apifinanca.dto.BasSankeyDto;
 import br.com.apifinanca.repository.BasBancoContaRepository;
 import br.com.apifinanca.repository.BasMovimentacaoFinalRepository;
 import br.com.apifinanca.repository.BasMovimentacaoRepository;
@@ -12,7 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class DashBoardService {
@@ -121,7 +124,6 @@ public class DashBoardService {
     @Transactional(readOnly = true)
     public List<BasFluxoFinanceiroMensalDto> listarTabelaMovimentacao(int ano, Long bancoContaId) {
         List<Object[]> saldoDaMovimentacaoAtual = null;
-        List<Object[]> listaMovimentacaoMensal = null;
         List<Object[]> saldoAcumaladoMensalve = null; 
 
         saldoDaMovimentacaoAtual = movimentacaoFinalrepository.buscarPorcompetenciaInicialApenasContaCorrente(ano);
@@ -195,5 +197,56 @@ public class DashBoardService {
         }
 
         return listafluxoFinanceiroMensalDto;
+    }
+
+
+    @Transactional(readOnly = true)
+    public List<BasSankeyDto> montarSankay(int ano, int mes) {
+        Map<LinkKey, BigDecimal> links = new LinkedHashMap<>();
+
+        for (Object[] linha : movimentacaoFinalrepository.listarEntradasSankey(ano, mes)) {
+            String descricao = texto(linha[0]);
+            String bancoConta = texto(linha[1]);
+            BigDecimal valor = toBigDecimal(linha[2]);
+            if (descricao == null || bancoConta == null || valor == null) {
+                continue;
+            }
+
+            adicionarLink(links, descricao, bancoConta, valor);
+            adicionarLink(links, bancoConta, "Corrente", valor);
+        }
+
+        for (Object[] linha : movimentacaoFinalrepository.listarSaidasSankey(ano, mes)) {
+            String tipoMovimentacao = texto(linha[0]);
+            String investimento = texto(linha[1]);
+            BigDecimal valor = toBigDecimal(linha[2]);
+            if (tipoMovimentacao == null || valor == null) {
+                continue;
+            }
+
+            adicionarLink(links, "Corrente", tipoMovimentacao, valor);
+            if (investimento != null) {
+                adicionarLink(links, tipoMovimentacao, investimento, valor);
+            }
+        }
+
+        return links.entrySet().stream()
+                .map(entry -> new BasSankeyDto(entry.getKey().origem(), entry.getKey().destino(), entry.getValue()))
+                .toList();
+    }
+
+    private void adicionarLink(Map<LinkKey, BigDecimal> links, String origem, String destino, BigDecimal valor) {
+        links.merge(new LinkKey(origem, destino), valor, BigDecimal::add);
+    }
+
+    private String texto(Object valor) {
+        if (valor == null) {
+            return null;
+        }
+        String texto = valor.toString().trim();
+        return texto.isEmpty() ? null : texto;
+    }
+
+    private record LinkKey(String origem, String destino) {
     }
 }

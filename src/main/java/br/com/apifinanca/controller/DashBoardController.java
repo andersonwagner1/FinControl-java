@@ -2,6 +2,7 @@ package br.com.apifinanca.controller;
 
 import br.com.apifinanca.dto.BasFluxoFinanceiroDetalhadoDto;
 import br.com.apifinanca.dto.BasFluxoFinanceiroMensalDto;
+import br.com.apifinanca.dto.BasSankeyDto;
 import br.com.apifinanca.dto.RetornoDto;
 import br.com.apifinanca.service.DashBoardService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,54 +28,34 @@ public class DashBoardController {
         this.service = service;
     }
 
-    
-
     @GetMapping("/tabela/{ano}/{bancoContaId}")
     @Operation(summary = "Lista movimentações da tabela")
     public ResponseEntity<RetornoDto<List<BasFluxoFinanceiroMensalDto>>> listarTabelaMovimentacao(
             @PathVariable int ano,
             @PathVariable Long bancoContaId
     ) {
-         List<BasFluxoFinanceiroMensalDto> ret = service.listarTabelaMovimentacao(ano, bancoContaId);
-        return ResponseEntity.ok(new RetornoDto<>(
-                true,
-                "Movimentações listadas com sucesso",
-                ret
-        ));
+        List<BasFluxoFinanceiroMensalDto> ret = service.listarTabelaMovimentacao(ano, bancoContaId);
+        return ResponseEntity.ok(new RetornoDto<>(true, "Movimentações listadas com sucesso", ret));
     }
 
-
-        @GetMapping("/tabela-detalhe/{ano}/{mes}/{icRelatorio}")
-    @Operation(summary = "Lista movimentações da tabela")
+    @GetMapping("/tabela-detalhe/{ano}/{mes}/{icRelatorio}")
+    @Operation(summary = "Lista movimentações detalhadas da tabela")
     public ResponseEntity<RetornoDto<List<BasFluxoFinanceiroDetalhadoDto>>> listarDetalhesPagamentos(
             @PathVariable int ano,
             @PathVariable int mes,
             @PathVariable String icRelatorio
     ) {
-         List<BasFluxoFinanceiroDetalhadoDto> ret = service.mostrarDetalhedePagamentos(ano, mes, icRelatorio);
-        return ResponseEntity.ok(new RetornoDto<>(
-                true,
-                "Movimentações listadas com sucesso",
-                ret
-        ));
+        List<BasFluxoFinanceiroDetalhadoDto> ret = service.mostrarDetalhedePagamentos(ano, mes, icRelatorio);
+        return ResponseEntity.ok(new RetornoDto<>(true, "Movimentações listadas com sucesso", ret));
     }
 
-
-
-       /*@GetMapping("/tabela-detalhe/{ano}/{mes}/{icRelatorio}")
-    @Operation(summary = "Lista movimentações da tabela")
-    public ResponseEntity<RetornoDto<List<BasFluxoFinanceiroDetalhadoDto>>> listarDetalhesPagamentos(
+    @GetMapping("/sanky/{ano}/{mes}")
+    @Operation(summary = "Monta o fluxo do gráfico Sankey")
+    public ResponseEntity<RetornoDto<List<BasSankeyDto>>> montarSankay(
             @PathVariable int ano,
-            @PathVariable int mes,
-            @PathVariable String icRelatorio
+            @PathVariable int mes
     ) {
-         List<BasFluxoFinanceiroDetalhadoDto> ret = service.mostrarDetalhedePagamentos(ano, mes, icRelatorio);
-        return ResponseEntity.ok(new RetornoDto<>(
-                true,
-                "Movimentações listadas com sucesso",
-                ret
-        ));
+        List<BasSankeyDto> ret = service.montarSankay(ano, mes);
+        return ResponseEntity.ok(new RetornoDto<>(true, "Dados do gráfico Sankey listados com sucesso", ret));
     }
-*/
-   
 }

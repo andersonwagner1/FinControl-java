@@ -1,6 +1,7 @@
 package br.com.apifinanca.repository;
 
 import br.com.apifinanca.model.BasMovimentacaoFinal;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -135,4 +136,35 @@ public interface BasMovimentacaoFinalRepository extends JpaRepository<BasMovimen
         """, nativeQuery = true)
 
         List<Object[]> mostrarDetalhedePagamentosFinal(int ano, int mes);
+
+    @Query(value = """
+            SELECT 'SALDO INICIAL' AS DESCRICAO, BANCO_CONTA, SUM(VL_SALDO_INICIAL) AS VALOR
+            FROM VW_RELATORIO_FINAL
+            WHERE NR_ANO = :ano AND NR_MES = :mes AND BANCO_CONTA LIKE '%Corrente'
+            GROUP BY BANCO_CONTA
+            HAVING SUM(VL_SALDO_INICIAL) > 0
+            UNION ALL
+            SELECT DS_TIPO_MOVIMENTACAO, BANCO_CONTA, SUM(VALOR)
+            FROM VW_MOVIMENTACAO_ATIVO
+            WHERE NR_MES = :mes AND NR_ANO = :ano
+              AND IC_RELATORIO IN ('RENDIMENTO', 'CREDITO', 'RENDA', 'RESGATE')
+              AND ID_CONTA = 1
+            GROUP BY DS_TIPO_MOVIMENTACAO, BANCO_CONTA
+            ORDER BY DESCRICAO
+            """, nativeQuery = true)
+    List<Object[]> listarEntradasSankey(@Param("ano") int ano, @Param("mes") int mes);
+
+    @Query(value = """
+            SELECT DS_TIPO_MOVIMENTACAO, DS_INVESTIMENTO, SUM(VALOR) * -1 AS VALOR
+            FROM VW_MOVIMENTACAO_ATIVO
+            WHERE NR_MES = :mes AND NR_ANO = :ano
+              AND IC_RELATORIO IN ('DEBITO', 'MENSAL', 'APLICACAO') AND ID_CONTA = 1
+            GROUP BY DS_TIPO_MOVIMENTACAO, DS_INVESTIMENTO
+            UNION ALL
+            SELECT 'SALDO FINAL', CAST(NULL AS VARCHAR), SUM(VL_SALDO_FINAL)
+            FROM VW_RELATORIO_FINAL
+            WHERE NR_ANO = :ano AND NR_MES = :mes AND BANCO_CONTA LIKE '%Corrente'
+            HAVING SUM(VL_SALDO_FINAL) > 0
+            """, nativeQuery = true)
+    List<Object[]> listarSaidasSankey(@Param("ano") int ano, @Param("mes") int mes);
 }
