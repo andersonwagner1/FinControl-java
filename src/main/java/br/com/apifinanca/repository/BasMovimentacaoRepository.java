@@ -100,6 +100,24 @@ AND ID_CONTA <> 1
  public List<Object[]> relatorioPorCampoApenasResgate(@Param("ano") Integer ano, @Param("mes") Integer mes);
 
 
+ @Query(value = """
+    SELECT 
+VALOR, 
+DS_TIPO_MOVIMENTACAO, 
+DT_MOVIMENTACAO, 
+BANCO_CONTA 
+FROM VW_MOVIMENTACAO_ATIVO
+WHERE NR_ANO = :ano
+AND NR_MES = :mes
+AND IC_RELATORIO = :icRelatorio
+and ID_CONTA = 1
+
+
+
+ """, nativeQuery = true)
+public List<Object[]> relatorioPorCampoApenasContaAplicacao(@Param("ano") Integer ano, @Param("mes") Integer mes, @Param("icRelatorio") String icRelatorio);
+
+
     /**
      * Emitir relatorios para saber a movimentação final
      */

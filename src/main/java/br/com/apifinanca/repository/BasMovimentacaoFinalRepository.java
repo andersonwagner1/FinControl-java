@@ -103,13 +103,13 @@ public interface BasMovimentacaoFinalRepository extends JpaRepository<BasMovimen
                 where nr_ano = :ano
                 and nr_mes = :mes
                 and id_conta <> 1
-		AND ic_relatorio not in ('RENDIMENTO_NEGATIVO', 'RENDIMENTO', 'TRANSFERENCIA')
+                AND IC_RELATORIO in ('APLICACAO')
 		AND VALOR > 0
       
       
                
         """, nativeQuery = true)
-
+//AND ic_relatorio not in ('RENDIMENTO_NEGATIVO', 'RENDIMENTO', 'TRANSFERENCIA')
         List<Object[]> mostrarDetalhedePagamentosParaAplicacao(int ano, int mes);
 
 

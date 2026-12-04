@@ -44,7 +44,7 @@ public class DashBoardController {
     }
 
 
-     @GetMapping("/tabela-detalhe/{ano}/{mes}/{icRelatorio}")
+        @GetMapping("/tabela-detalhe/{ano}/{mes}/{icRelatorio}")
     @Operation(summary = "Lista movimentações da tabela")
     public ResponseEntity<RetornoDto<List<BasFluxoFinanceiroDetalhadoDto>>> listarDetalhesPagamentos(
             @PathVariable int ano,
@@ -59,5 +59,22 @@ public class DashBoardController {
         ));
     }
 
+
+
+       /*@GetMapping("/tabela-detalhe/{ano}/{mes}/{icRelatorio}")
+    @Operation(summary = "Lista movimentações da tabela")
+    public ResponseEntity<RetornoDto<List<BasFluxoFinanceiroDetalhadoDto>>> listarDetalhesPagamentos(
+            @PathVariable int ano,
+            @PathVariable int mes,
+            @PathVariable String icRelatorio
+    ) {
+         List<BasFluxoFinanceiroDetalhadoDto> ret = service.mostrarDetalhedePagamentos(ano, mes, icRelatorio);
+        return ResponseEntity.ok(new RetornoDto<>(
+                true,
+                "Movimentações listadas com sucesso",
+                ret
+        ));
+    }
+*/
    
 }

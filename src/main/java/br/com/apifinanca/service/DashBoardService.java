@@ -107,6 +107,9 @@ public class DashBoardService {
         BigDecimal vl = BigDecimal.ZERO;
             if(o[0] != null){
               vl = toBigDecimal(o[0]);
+                if(vl.compareTo(BigDecimal.ZERO) < 0){
+                    vl = vl.multiply(BigDecimal.valueOf(-1));
+                }
             }
             
             soma = soma.add(vl);
@@ -159,15 +162,15 @@ public class DashBoardService {
 
             BigDecimal saldoTotalCredito =  saldoInicialMes.add(somatoriaRendas).add(somatoriaCreditos).add(somatoriaCreditoRendimentos);
             BigDecimal saldoTotalDebito =  somatoriaDebitos.add(somatoriaMensais);
-            System.out.println("Saldo Total de saldoTotalCredito: " + saldoTotalCredito);
-            System.out.println("Saldo Total de saldoInicialMes: " + saldoInicialMes);
-            System.out.println("Saldo Total de somatoriaRendas: " + somatoriaRendas);
-            System.out.println("Saldo Total de somatoriaCreditos: " + somatoriaCreditos);
-            System.out.println("Saldo Total de somatoriaCreditoRendimentos: " + somatoriaCreditoRendimentos);
+            //System.out.println("Saldo Total de saldoTotalCredito: " + saldoTotalCredito);
+            //System.out.println("Saldo Total de saldoInicialMes: " + saldoInicialMes);
+            //System.out.println("Saldo Total de somatoriaRendas: " + somatoriaRendas);
+            //System.out.println("Saldo Total de somatoriaCreditos: " + somatoriaCreditos);
+            //System.out.println("Saldo Total de somatoriaCreditoRendimentos: " + somatoriaCreditoRendimentos);
             
             BigDecimal saldoTotalRendimento = somatoriaRendimentos.subtract(somatoriaRendimentosNegativos);
 
-            BigDecimal saldoFinalCalculado = saldoTotalCredito.add(saldoTotalDebito).add(somatoriaAplicacoes).add(somatoriaResgates);
+            BigDecimal saldoFinalCalculado = saldoTotalCredito.subtract(saldoTotalDebito).subtract(somatoriaAplicacoes).add(somatoriaResgates);
             BigDecimal vlSaldoFinalAcumalado = toBigDecimal(saldoAcumaladoMensalve.get(mes-1)[1]); 
 
             BasFluxoFinanceiroMensalDto dto = BasFluxoFinanceiroMensalDto.builder()
